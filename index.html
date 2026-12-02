@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Auto Hire Jayaas</title>
+<meta name="description" content="Daily earnings, fuel, PickMe commission and profit for an auto driver.">
+<meta name="theme-color" content="#0b6b3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Auto Hire">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday money tool for one auto driver, used each evening on a phone
+   IDEA a tuk-tuk driver's daily notebook: one page per day, month totalled at the top
+   PICTURE the month's profit drawn large: a split bar of earnings into fuel, PickMe, others, take-home, plus daily columns
+   COLOUR white ground, ink, tuk-tuk green leads, amber fuel, coral PickMe, slate others
+   TYPE Archivo 800 display + Inter text
+   LAYOUT phone: month bar, profit block, stats, daily chart, day list, floating add button; laptop: profit+chart left, list right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1512);--ink:light-dark(#14201a,#e8efe9);--mute:light-dark(#5b6b62,#9fb0a6);--line:light-dark(#e3e9e5,#24312a);--soft:light-dark(#f2f6f3,#16211b);--green:light-dark(#0b6b3f,#3fc47f);--greenbg:light-dark(#0b6b3f,#0f3a26);--amber:light-dark(#e09a00,#f2b62b);--coral:light-dark(#d9483b,#f07264);--slate:light-dark(#6c7a89,#8e9cab);--onG:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,.big{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.top{background:var(--greenbg);color:var(--onG);padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:26px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:22px;font-weight:800}
+.mon{display:flex;align-items:center;gap:6px}
+.mon button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-size:20px;cursor:pointer}
+.mon span{font-weight:600;min-width:7.5em;text-align:center;white-space:nowrap}
+.hero{margin-top:22px}
+.hero .lbl{font-size:15px;opacity:.85}
+.big{font-size:clamp(44px,12vw,72px);font-weight:800;margin:4px 0 14px;white-space:nowrap}
+.split{display:flex;height:22px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.15)}
+.split i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}
+.legend b{font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.main{display:grid;gap:28px;padding-block:24px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.st{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.st small{display:block;color:var(--mute);font-size:13px}
+.st b{font-family:Archivo,sans-serif;font-size:22px;font-weight:800;white-space:nowrap}
+h2{font-size:22px;font-weight:800;margin:26px 0 12px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line);padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column-reverse;height:100%;cursor:pointer;border-radius:3px 3px 0 0;overflow:hidden}
+.col i{display:block;width:100%}
+.col.empty{background:transparent}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
+.days{display:flex;flex-direction:column;gap:8px}
+.day{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.day:hover{border-color:var(--green)}
+.dn{font-family:Archivo,sans-serif;font-weight:800;font-size:24px;width:2.2em;text-align:center;line-height:1}
+.dn small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.dd{font-size:14px;color:var(--mute)}
+.dd span{white-space:nowrap;margin-right:10px}
+.dp{text-align:right;font-weight:600;white-space:nowrap}
+.dp small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.neg{color:var(--coral)}
+.emptybox{border:1.5px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
+.emptybox b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--green);color:#fff;border:0;border-radius:999px;padding:16px 28px;font:600 17px Inter,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap;z-index:5}
+.fab:active{transform:translateX(-50%) scale(.97)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font:800 24px Archivo,sans-serif;margin:0 0 14px;letter-spacing:-.02em}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
+label .hint{color:var(--mute);font-weight:400}
+input{display:block;width:100%;margin-top:5px;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
+input:focus{outline:none;border-color:var(--green)}
+.sec{display:flex;align-items:center;gap:8px;font-weight:600;margin:6px 0 8px}
+.orow{display:grid;grid-template-columns:7em minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.orow input{margin-top:0}
+.x{border:0;background:var(--soft);border-radius:10px;color:var(--mute);font-size:20px;cursor:pointer}
+.ghost{border:1.5px dashed var(--line);background:transparent;color:var(--green);border-radius:10px;padding:10px 14px;font:600 15px Inter,sans-serif;cursor:pointer;width:100%}
+.sum{background:var(--soft);border-radius:12px;padding:12px 14px;margin:16px 0;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.sum b{font:800 24px Archivo,sans-serif;white-space:nowrap}
+.acts{display:flex;gap:10px}
+.btn{flex:1;min-height:50px;border-radius:12px;border:0;font:600 16px Inter,sans-serif;cursor:pointer}
+.save{background:var(--green);color:#fff}
+.del{flex:0 0 auto;padding:0 18px;background:transparent;border:1.5px solid var(--coral);color:var(--coral)}
+.cancel{background:var(--soft);color:var(--ink)}
+.confirm{color:var(--coral);font-size:14px;margin-top:10px}
+.status{font-size:13px;opacity:.85;margin-top:4px}
+.tabs{display:flex;gap:6px;margin-top:20px;background:rgba(0,0,0,.18);padding:4px;border-radius:12px;max-width:360px}
+.tabs button{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:#0b6b3f}
+.rep{padding-block:24px}
+.rep h2:first-child{margin-top:0}
+.rgrid{display:grid;gap:28px}
+@media(min-width:900px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+#r-sum td:first-child{white-space:normal}
+td{font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-bottom:0;background:var(--soft)}
+tr.sub td{color:var(--mute);font-size:14px}
+tr.sub td:first-child{padding-left:24px}
+tr.hl td{font-weight:700}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--soft)}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
+.rhead h2{margin:0}
+.dl{border:1.5px solid var(--green);background:transparent;color:var(--green);border-radius:10px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}}
+.pots{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.pot{border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-top:5px solid var(--c)}
+.pot small{display:block;color:var(--mute);font-size:13px}
+.pot .pn{font-weight:600;font-size:15px}
+.pot b{display:block;font:800 24px Archivo,sans-serif;white-space:nowrap;margin:2px 0}
+.sl{font-size:13px;color:var(--green);margin-top:4px}
+.sl span{white-space:nowrap;margin-right:10px}
+.fsplit{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:-8px 0 16px;padding:0 4px}
+.fsplit b{color:var(--ink);white-space:nowrap}
+.hc{max-width:620px;margin:0 auto}
+.hres{background:var(--greenbg);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.hres small{display:block;font-size:15px;opacity:.85}
+.hres .big{margin:2px 0 4px;font-size:clamp(44px,13vw,64px)}
+.hres .rd{font-size:15px;opacity:.9}
+.brk{width:100%}
+.brk td{white-space:normal}
+.brk td:last-child{white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--green);background:var(--green);color:#fff}
+.tabs{max-width:480px}
+.today{border:2px solid var(--green);border-radius:14px;padding:16px;margin-bottom:14px;background:color-mix(in srgb,var(--green) 6%,var(--bg))}
+.today h3{font:800 20px Archivo,sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+.today p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.trow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.trow input{flex:1 1 10em;margin-top:0;font-size:18px}
+.trow .btn{flex:0 0 auto;padding:0 20px}
+.cfg{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.cfg b{white-space:nowrap}
+.ran{background:var(--soft);border-radius:10px;padding:10px 12px;margin:-4px 0 14px;font-size:15px}
+.ran b{white-space:nowrap}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.hrow input{margin-top:0}
+.bk{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:28px}
+.bk h2{margin:0 0 6px}
+.bk p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.bkb{display:flex;gap:10px;flex-wrap:wrap}
+.bkb .btn{flex:1 1 12em;padding:0 16px}
+.ok{color:var(--green);font-weight:600}
+.warn{background:color-mix(in srgb,var(--amber) 18%,var(--bg));border:1px solid var(--amber);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inst{margin-top:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:6px 14px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:36px}
+</style>
+</head>
+<body>
+
+<header class="top pad">
+  <div class="wrap">
+    <div class="bar">
+      <h1>Auto Hire Ledger</h1>
+      <div class="mon"><button id="prev" aria-label="Previous month">‹</button><span id="mname"></span><button id="next" aria-label="Next month">›</button></div>
+    </div>
+    <div class="hero">
+      <div class="lbl" id="plbl">Take-home profit this month</div>
+      <div class="big" id="profit">Rs 0</div>
+      <div class="split" id="split"></div>
+      <div class="legend" id="legend"></div>
+      <div class="status" id="status"></div>
+      <button class="inst" id="install" hidden>Install app on this phone</button>
+    </div>
+    <div class="tabs" role="group" aria-label="View"><button id="tab-led" aria-pressed="true">Ledger</button><button id="tab-hire" aria-pressed="false">Hire price</button><button id="tab-rep" aria-pressed="false">Full report</button></div>
+  </div>
+</header>
+
+<section class="pad" id="hire" hidden><div class="wrap rep"><div class="hc">
+  <div class="hres"><small>Charge for this hire</small><div class="big" id="h-total">Rs 0</div><div class="rd" id="h-round">Enter the meter readings below.</div></div>
+  <div class="grid2">
+    <label>Meter at start (km)<input type="number" inputmode="decimal" min="0" step="any" id="h-o1" placeholder="e.g. 45210"></label>
+    <label>Meter at end (km)<input type="number" inputmode="decimal" min="0" step="any" id="h-o2" placeholder="e.g. 45222"></label>
+  </div>
+  <label>Or distance (km)<input type="number" inputmode="decimal" min="0" step="any" id="h-km" placeholder="0"></label>
+  <label>Extra on top of petrol (%)<input type="number" inputmode="decimal" min="0" step="any" id="h-pct"></label>
+  <div class="chips" id="h-chips"><button type="button" data-p="25">25%</button><button type="button" data-p="50">50%</button><button type="button" data-p="75">75%</button><button type="button" data-p="100">100%</button></div>
+  <div class="scroll"><table class="brk" id="h-brk"></table></div>
+  <div class="cfg" style="margin-top:14px"><span id="h-cfg"></span><button class="dl" id="h-editCfg">Fuel settings</button></div>
+  <div class="acts"><button type="button" class="btn cancel" id="h-clear">Clear for next hire</button></div>
+  <p class="note">Only for working out a price. Nothing here is added to your day's entry.</p>
+</div></div></section>
+
+<section class="pad" id="report" hidden><div class="wrap rep">
+  <div class="rgrid">
+    <div>
+      <div class="rhead"><h2 id="r-mt">Month summary</h2></div>
+      <div class="scroll"><table id="r-sum"></table></div>
+    </div>
+    <div>
+      <div class="rhead"><h2><span id="r-yt">Year by month</span> <span style="font:500 14px Inter,sans-serif;color:var(--mute)">(Rs)</span></h2><button class="dl" id="dl-year">Download year (CSV)</button></div>
+      <div class="scroll"><table id="r-year"></table></div>
+      <p class="note">Tap a month to open its report.</p>
+    </div>
+  </div>
+  <div class="rhead"><h2>Profit split <span style="font:500 14px Inter,sans-serif;color:var(--mute)">(Rs)</span></h2></div>
+  <div class="scroll"><table id="r-split"></table></div>
+  <div class="rhead"><h2>Every day this month <span style="font:500 14px Inter,sans-serif;color:var(--mute)">(Rs)</span></h2><button class="dl" id="dl-month">Download month (CSV)</button></div>
+  <div class="scroll"><table id="r-days"></table></div>
+  <p class="note">Tap a day to edit it.</p>
+  <div class="bk" id="backup">
+    <h2>Backup</h2>
+    <p>Your data is saved on this phone. Keep a backup file in Google Drive or WhatsApp so nothing is lost if you change or reset your phone.</p>
+    <div class="bkb">
+      <button type="button" class="btn save" id="bk-share" hidden>Share backup (Drive, WhatsApp)</button>
+      <button type="button" class="btn cancel" id="bk-dl">Download backup file</button>
+      <button type="button" class="btn cancel" id="bk-in">Restore from file</button>
+    </div>
+    <input type="file" id="bk-file" accept=".json,application/json" hidden>
+    <p class="note" id="bk-info"></p>
+    <p class="note" id="bk-msg" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<main class="pad" id="ledger"><div class="wrap main">
+  <section>
+    <div class="warn" id="bk-warn" hidden><span id="bk-wtxt"></span><button class="dl" id="bk-go">Back up now</button></div>
+    <div class="today" id="today"></div>
+    <div class="cfg"><span id="cfgtxt"></span><button class="dl" id="editCfg">Fuel settings</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="rhead"><h2>Profit split</h2><button class="dl" id="editHeads">Edit heads</button></div>
+    <div class="pots" id="pots"></div>
+    <p class="note">Each day's profit is shared equally between the heads you had that day. Past days keep their split.</p>
+    <h2>Day by day</h2>
+    <div class="chart" id="chart"></div>
+    <div class="axis" id="axis"></div>
+    <div class="legend" style="color:var(--mute)"><span><i class="dot" style="background:var(--green)"></i>Profit</span><span><i class="dot" style="background:var(--amber)"></i>Fuel</span><span><i class="dot" style="background:var(--coral)"></i>PickMe</span><span><i class="dot" style="background:var(--slate)"></i>Others</span></div>
+  </section>
+  <section class="side">
+    <h2 style="margin-top:0">Entries</h2>
+    <div class="days" id="days"></div>
+    <p class="note">Profit = Earnings − Fuel − PickMe commission − Others. Tap a day to edit it.</p>
+  </section>
+</div></main>
+
+<button class="fab" id="add">+ Add today's entry</button>
+
+<div class="scrim" id="scrim" hidden>
+  <form class="sheet" id="form" autocomplete="off">
+    <h3 id="ftitle">Today's entry</h3>
+    <label>Date<input type="date" id="f-date" required></label>
+    <div class="grid2">
+      <label>Meter at start (km)<input type="number" inputmode="decimal" min="0" step="any" id="f-o1" placeholder="e.g. 45210"></label>
+      <label>Meter at end (km)<input type="number" inputmode="decimal" min="0" step="any" id="f-o2" placeholder="e.g. 45330"></label>
+    </div>
+    <label>Earnings from hires (Rs)<input type="number" inputmode="decimal" min="0" step="any" id="f-earn" placeholder="0"></label>
+    <div class="grid2">
+      <label>Kilometers run<input type="number" inputmode="decimal" min="0" step="any" id="f-km" placeholder="0"></label>
+      <label>Hires <span class="hint">(optional)</span><input type="number" inputmode="numeric" min="0" step="1" id="f-trips" placeholder="0"></label>
+    </div>
+    <div class="grid2">
+      <label>Fuel cost (Rs)<input type="number" inputmode="decimal" min="0" step="any" id="f-fuel" placeholder="0"></label>
+      <label>Fuel litres <span class="hint">(optional)</span><input type="number" inputmode="decimal" min="0" step="any" id="f-lit" placeholder="0"></label>
+    </div>
+    <label>Petrol price today (Rs per litre)<input type="number" inputmode="decimal" min="0" step="any" id="f-fp" placeholder="e.g. 300"></label>
+    <div class="ran" id="f-est"></div>
+    <label>Paid to PickMe (Rs)<input type="number" inputmode="decimal" min="0" step="any" id="f-pm" placeholder="0"></label>
+    <div class="sec">Others</div>
+    <div id="others"></div>
+    <button type="button" class="ghost" id="addOther">+ Add other expense</button>
+    <div class="sum"><span>Profit for the day</span><b id="f-profit">Rs 0</b></div>
+    <div class="fsplit" id="f-split"></div>
+    <div class="acts">
+      <button type="button" class="btn del" id="del" hidden>Delete</button>
+      <button type="button" class="btn cancel" id="cancel">Cancel</button>
+      <button type="submit" class="btn save">Save</button>
+    </div>
+    <div class="confirm" id="confirm" hidden>Tap Delete again to remove this day.</div>
+  </form>
+</div>
+
+<div class="scrim" id="cscrim" hidden>
+  <form class="sheet" id="cform" autocomplete="off">
+    <h3>Fuel settings</h3>
+    <p class="note" style="margin:-6px 0 14px">Used to work out how much petrol each day should have cost. Your profit still uses the fuel you actually paid. Days already saved keep the values they were saved with.</p>
+    <div class="grid2">
+      <label>Km per litre<input type="number" inputmode="decimal" min="1" step="any" id="c-kpl" required></label>
+      <label>Petrol price (Rs per litre)<input type="number" inputmode="decimal" min="1" step="any" id="c-price" required></label>
+    </div>
+    <div class="acts" style="margin-top:6px">
+      <button type="button" class="btn cancel" id="ccancel">Cancel</button>
+      <button type="submit" class="btn save">Save settings</button>
+    </div>
+  </form>
+</div>
+
+<div class="scrim" id="hscrim" hidden>
+  <form class="sheet" id="hform" autocomplete="off">
+    <h3>Profit heads</h3>
+    <p class="note" style="margin:-6px 0 14px">Profit is shared equally between these. Changes apply to days you save from now on; days already saved keep their split.</p>
+    <div id="hlist"></div>
+    <button type="button" class="ghost" id="addHead">+ Add head</button>
+    <div class="confirm" id="herr" hidden>Give every head a name, and keep at least one.</div>
+    <div class="acts" style="margin-top:16px">
+      <button type="button" class="btn cancel" id="hcancel">Cancel</button>
+      <button type="submit" class="btn save">Save heads</button>
+    </div>
+  </form>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:0};
+const rs=v=>(v<0?'−':'')+'Rs '+Math.round(Math.abs(v)).toLocaleString('en-LK');
+const pad2=x=>String(x).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const othersTotal=e=>(e.others||[]).reduce((a,o)=>a+n(o.amt),0);
+const profitOf=e=>n(e.earn)-n(e.fuel)-n(e.pm)-othersTotal(e);
+
+let entries={};            // date -> entry
+let view=new Date();view.setDate(1);
+let store=null;            // {save(e),remove(date)}
+let editing=null,delArm=false;
+const DEF_HEADS=['My profit','Home expenses','Fuel fund'];
+let heads=DEF_HEADS.slice();
+let cfg={kpl:25,price:0,markup:50};
+const kplOf=e=>n(e.kpl)||cfg.kpl, fpOf=e=>n(e.fp)||cfg.price;
+const estL=e=>n(e.km)/kplOf(e), estC=e=>estL(e)*fpOf(e);
+const closed=()=>Object.values(entries).filter(e=>!e.open);
+const PCOL=['var(--green)','#3a7bd5','var(--amber)','#9b59b6','var(--coral)','#16a085','var(--slate)','#c0392b'];
+function splitOf(p,names){
+  const k=names.length||1,P=Math.max(Math.round(p),0),sh=Math.floor(P/k);let rem=P-sh*k;
+  return names.map(nm=>({name:nm,amt:sh+(rem-->0?1:0)}));
+}
+const splitFor=e=>Array.isArray(e.split)?e.split:splitOf(profitOf(e),heads);
+function potTotals(list){
+  const m=new Map();heads.forEach(h=>m.set(h,0));
+  list.forEach(e=>splitFor(e).forEach(s=>m.set(s.name,(m.get(s.name)||0)+n(s.amt))));
+  return m;
+}
+const colorOf=nm=>{const i=heads.indexOf(nm);return PCOL[(i<0?heads.length+[...nm].reduce((a,c)=>a+c.charCodeAt(0),0):i)%PCOL.length]};
+
+/* ---------- storage: IndexedDB on this phone (kept long term), localStorage fallback ---------- */
+const LS='autoLedger.v1';
+let idb=null,meta={lastBackup:0,lastChange:0};
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('autoHireLedger',1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
+function idbRun(name,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(name,mode);const req=fn(t.objectStore(name));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const kvGet=k=>idbRun('kv','readonly',s=>s.get(k));
+const kvSet=(k,v)=>idbRun('kv','readwrite',s=>s.put(v,k));
+const settingsObj=()=>({heads,kpl:cfg.kpl,price:cfg.price,markup:cfg.markup});
+function applySettings(v){if(!v)return;if(Array.isArray(v.heads)&&v.heads.length)heads=v.heads.map(String);if(n(v.kpl))cfg.kpl=n(v.kpl);if(n(v.price))cfg.price=n(v.price);if(v.markup!=null)cfg.markup=+v.markup||0}
+async function touch(){meta.lastChange=Date.now();try{await kvSet('meta',meta)}catch(e){}renderBackup()}
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}}
+function useLocal(msg){
+  entries=lsLoad();
+  try{applySettings(JSON.parse(localStorage.getItem(LS+'.cfgall')||'null'))}catch(e){}
+  const w=()=>{try{localStorage.setItem(LS,JSON.stringify(entries));localStorage.setItem(LS+'.cfgall',JSON.stringify(settingsObj()))}catch(e){}};
+  store={save:async e=>{entries[e.date]=e;w();render()},remove:async d=>{delete entries[d];w();render()},
+    saveHeads:async h=>{heads=h;w();render()},saveCfg:async c=>{cfg=c;w();render()},
+    putMany:async list=>{list.forEach(e=>entries[e.date]=e);w();render()}};
+  $('status').textContent=msg;render();
+}
+async function boot(){
+  render();
+  try{idb=await idbOpen()}catch(e){useLocal('Saved in this browser. Keep regular backups.');return}
+  try{
+    const all=await idbRun('entries','readonly',s=>s.getAll());
+    all.forEach(e=>{if(e&&e.date)entries[e.date]=e});
+    applySettings(await kvGet('settings'));
+    meta=Object.assign(meta,await kvGet('meta')||{});
+    // one-time move of anything saved earlier in plain browser storage
+    const old=lsLoad();const oldList=Object.values(old).filter(e=>e&&e.date&&!entries[e.date]);
+    if(oldList.length){await idbRun('entries','readwrite',s=>{oldList.forEach(e=>s.put(e))});oldList.forEach(e=>entries[e.date]=e)}
+  }catch(e){$('status').textContent='Couldn’t read saved data on this phone.'}
+  store={
+    save:async e=>{entries[e.date]=e;render();await idbRun('entries','readwrite',s=>s.put(e));touch()},
+    remove:async d=>{delete entries[d];render();await idbRun('entries','readwrite',s=>s.delete(d));touch()},
+    saveHeads:async h=>{heads=h;render();await kvSet('settings',settingsObj());touch()},
+    saveCfg:async c=>{cfg=c;render();await kvSet('settings',settingsObj());touch()},
+    putMany:async list=>{await idbRun('entries','readwrite',s=>{list.forEach(e=>s.put(e))});list.forEach(e=>entries[e.date]=e);await kvSet('settings',settingsObj());render();touch()}
+  };
+  let persisted=false;
+  try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persisted();if(!persisted)persisted=await navigator.storage.persist()}}catch(e){}
+  $('status').textContent=persisted?'Saved on this phone · protected storage on':'Saved on this phone. Install the app and keep backups.';
+  render();
+}
+
+/* ---------- render ---------- */
+function monthEntries(){
+  const key=view.getFullYear()+'-'+pad2(view.getMonth()+1);
+  return closed().filter(e=>e.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function render(){
+  const y=view.getFullYear(),m=view.getMonth();
+  $('mname').textContent=MONTHS[m].slice(0,3)+' '+y;
+  const list=monthEntries();
+  const t={earn:0,fuel:0,pm:0,oth:0,km:0,trips:0,lit:0};
+  list.forEach(e=>{t.earn+=n(e.earn);t.fuel+=n(e.fuel);t.pm+=n(e.pm);t.oth+=othersTotal(e);t.km+=n(e.km);t.trips+=n(e.trips);t.lit+=n(e.lit)});
+  const profit=t.earn-t.fuel-t.pm-t.oth;
+  $('plbl').textContent='Take-home profit · '+MONTHS[m]+' '+y;
+  $('profit').textContent=rs(profit);
+  const base=Math.max(t.earn,t.fuel+t.pm+t.oth)||1;
+  const parts=[['Fuel',t.fuel,'var(--amber)'],['PickMe',t.pm,'var(--coral)'],['Others',t.oth,'var(--slate)'],['Profit',Math.max(profit,0),'#7fe0a8']];
+  $('split').innerHTML=parts.map(p=>`<i style="width:${p[1]/base*100}%;background:${p[2]}"></i>`).join('');
+  $('legend').innerHTML=`<span>Earned <b>${rs(t.earn)}</b></span>`+parts.slice(0,3).map(p=>`<span><i class="dot" style="background:${p[2]}"></i>${p[0]} <b>${rs(p[1])}</b></span>`).join('');
+  const days=list.length;
+  const stats=[
+    ['Days worked',days],
+    ['Kilometers',Math.round(t.km).toLocaleString('en-LK')+' km'],
+    ['Profit per km',t.km?rs(profit/t.km):'–'],
+    ['Avg profit / day',days?rs(profit/days):'–'],
+    ['Fuel per km',t.km?rs(t.fuel/t.km):'–'],
+    ['PickMe share',t.earn?Math.round(t.pm/t.earn*100)+'%':'–'],
+  ];
+  if(t.trips)stats.push(['Hires',t.trips]);
+  if(t.lit&&t.km)stats.push(['Km per litre',(t.km/t.lit).toFixed(1)]);
+  const estAll=list.reduce((a,e)=>a+estC(e),0);
+  if(estAll)stats.push(['Expected fuel',rs(estAll)],['Fuel paid vs expected',(t.fuel-estAll>=0?'+':'')+rs(t.fuel-estAll)]);
+  renderToday();renderBackup();
+  if(!$('hire').hidden)hcalc();
+  $('cfgtxt').innerHTML=`Mileage <b>${esc(cfg.kpl)} km/L</b> · Petrol <b>${cfg.price?esc(rs(cfg.price))+'/L':'not set'}</b>`;
+  $('stats').innerHTML=stats.map(s=>`<div class="st"><small>${s[0]}</small><b>${esc(s[1])}</b></div>`).join('');
+
+  // daily chart
+  const dim=new Date(y,m+1,0).getDate();
+  const byDay={};list.forEach(e=>byDay[+e.date.slice(8)]=e);
+  let mx=1;for(const d in byDay){const e=byDay[d];mx=Math.max(mx,n(e.earn),n(e.fuel)+n(e.pm)+othersTotal(e))}
+  let h='';
+  for(let d=1;d<=dim;d++){
+    const e=byDay[d];
+    if(!e){h+='<div class="col empty"></div>';continue}
+    const p=Math.max(profitOf(e),0);
+    h+=`<div class="col" data-date="${e.date}" title="${d}: ${rs(profitOf(e))}">`+
+      `<i style="height:${p/mx*100}%;background:var(--green)"></i>`+
+      `<i style="height:${n(e.fuel)/mx*100}%;background:var(--amber)"></i>`+
+      `<i style="height:${n(e.pm)/mx*100}%;background:var(--coral)"></i>`+
+      `<i style="height:${othersTotal(e)/mx*100}%;background:var(--slate)"></i></div>`;
+  }
+  $('chart').innerHTML=h;
+  $('axis').innerHTML=`<span>1</span><span>10</span><span>20</span><span>${dim}</span>`;
+  const allV=closed();
+  const pm=potTotals(list),pa=potTotals(allV);
+  $('pots').innerHTML=[...pm.keys()].filter(k=>pm.get(k)||heads.includes(k)).map(k=>`<div class="pot" style="--c:${colorOf(k)}"><div class="pn">${esc(k)}</div><b>${rs(pm.get(k))}</b><small>this month · ${rs(pa.get(k)||0)} so far</small></div>`).join('');
+  renderReport(list,t,profit);
+
+  // list
+  if(!list.length){
+    $('days').innerHTML=`<div class="emptybox"><b>No entries for ${MONTHS[m]} yet</b>Each evening, tap “Add today's entry” and put in what you earned, fuel, PickMe and other costs.</div>`;
+  }else{
+    $('days').innerHTML=list.map(e=>{
+      const dt=new Date(e.date+'T00:00');const p=profitOf(e);
+      const bits=[`Earned ${rs(n(e.earn))}`];
+      if(n(e.km))bits.push(Math.round(n(e.km))+' km'+(n(e.o1)&&n(e.o2)?' ('+Math.round(n(e.o1))+'→'+Math.round(n(e.o2))+')':''));
+      if(n(e.km)&&fpOf(e))bits.push('Expected fuel '+rs(estC(e)));
+      if(n(e.fuel))bits.push('Fuel '+rs(n(e.fuel)));
+      if(n(e.pm))bits.push('PickMe '+rs(n(e.pm)));
+      (e.others||[]).forEach(o=>{if(n(o.amt))bits.push((o.note||'Other')+' '+rs(n(o.amt)))});
+      return `<button class="day" data-date="${esc(e.date)}"><div class="dn">${dt.getDate()}<small>${WD[dt.getDay()]}</small></div><div class="dd">${bits.map(b=>`<span>${esc(b)}</span>`).join(' ')}${p>0?`<div class="sl">${splitFor(e).map(s=>`<span>${esc(s.name)} ${esc(rs(s.amt))}</span>`).join(' ')}</div>`:''}</div><div class="dp ${p<0?'neg':''}">${rs(p)}<small>profit</small></div></button>`;
+    }).join('');
+  }
+}
+
+/* ---------- full report ---------- */
+const nm=v=>(v<0?'−':'')+Math.round(Math.abs(v)).toLocaleString('en-LK');
+const fmtS=d=>{const x=new Date(d+'T00:00');return x.getDate()+' '+WD[x.getDay()]};
+const fmtD=d=>{const x=new Date(d+'T00:00');return x.getDate()+' '+MONTHS[x.getMonth()].slice(0,3)+' · '+WD[x.getDay()]};
+function totals(list){
+  const t={earn:0,fuel:0,pm:0,oth:0,km:0,trips:0,lit:0,days:list.length};
+  list.forEach(e=>{t.earn+=n(e.earn);t.fuel+=n(e.fuel);t.pm+=n(e.pm);t.oth+=othersTotal(e);t.km+=n(e.km);t.trips+=n(e.trips);t.lit+=n(e.lit)});
+  t.exp=t.fuel+t.pm+t.oth;t.profit=t.earn-t.exp;return t;
+}
+function renderReport(list,t,profit){
+  const y=view.getFullYear(),m=view.getMonth();
+  $('r-mt').textContent=MONTHS[m]+' '+y;
+  $('r-yt').textContent='Year '+y;
+  // others grouped by note
+  const og={};list.forEach(e=>(e.others||[]).forEach(o=>{if(n(o.amt)){const k=(o.note||'Other').trim()||'Other';og[k]=(og[k]||0)+n(o.amt)}}));
+  const exp=t.fuel+t.pm+t.oth;
+  const estM=list.reduce((a,e)=>a+estC(e),0),estLM=list.reduce((a,e)=>a+estL(e),0);
+  const pct=v=>t.earn?' ('+Math.round(v/t.earn*100)+'%)':'';
+  const sorted=[...list].sort((a,b)=>profitOf(b)-profitOf(a));
+  const rows=[
+    ['Earnings',rs(t.earn),'hl'],
+    ['Fuel (paid)',rs(t.fuel)+pct(t.fuel)],
+    ...(estM?[['Expected by mileage',rs(estM),'sub'],['Paid vs expected',(t.fuel-estM>=0?'+':'')+rs(t.fuel-estM),'sub']]:[]),
+    ['Paid to PickMe',rs(t.pm)+pct(t.pm)],
+    ['Others',rs(t.oth)+pct(t.oth)],
+    ...Object.entries(og).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,rs(v),'sub']),
+    ['Total expenses',rs(exp)+pct(exp),'hl'],
+    ['Profit',rs(profit)+pct(profit),'tot'],
+  ];
+  const extra=[
+    ['Days worked',list.length],
+    ['Kilometers',Math.round(t.km).toLocaleString('en-LK')+' km'],
+    ['Hires',t.trips||'–'],
+    ['Fuel litres',t.lit?t.lit.toFixed(1)+' L':'–'],
+    ['Km per litre (your litres)',t.lit&&t.km?(t.km/t.lit).toFixed(1):'–'],
+    ['Petrol needed (mileage)',t.km?estLM.toFixed(1)+' L':'–'],
+    ['Earnings per km',t.km?rs(t.earn/t.km):'–'],
+    ['Profit per km',t.km?rs(profit/t.km):'–'],
+    ['Avg profit per day',list.length?rs(profit/list.length):'–'],
+    ['Best day',sorted.length?fmtD(sorted[0].date)+' — '+rs(profitOf(sorted[0])):'–'],
+    ['Lowest day',sorted.length?fmtD(sorted.at(-1).date)+' — '+rs(profitOf(sorted.at(-1))):'–'],
+  ];
+  $('r-sum').innerHTML='<tbody>'+rows.map(r=>`<tr class="${r[2]||''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+
+    `<tr><td colspan="2" style="background:var(--soft);font-weight:600;color:var(--mute)">Driving</td></tr>`+
+    extra.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</tbody>';
+  // split
+  const yl=closed().filter(e=>e.date.startsWith(y+'-'));
+  const sm=potTotals(list),sy=potTotals(yl),sa=potTotals(closed());
+  const keys=[...sa.keys()];
+  const sum=mp=>keys.reduce((a,k)=>a+(mp.get(k)||0),0);
+  $('r-split').innerHTML=`<thead><tr><th>Head</th><th>${MONTHS[m].slice(0,3)}</th><th>${y}</th><th>All time</th></tr></thead><tbody>`+
+    keys.map(k=>`<tr><td><i class="dot" style="background:${colorOf(k)}"></i>${esc(k)}</td><td>${nm(sm.get(k)||0)}</td><td>${nm(sy.get(k)||0)}</td><td>${nm(sa.get(k)||0)}</td></tr>`).join('')+
+    `<tr class="tot"><td>Total</td><td>${nm(sum(sm))}</td><td>${nm(sum(sy))}</td><td>${nm(sum(sa))}</td></tr></tbody>`;
+  // days
+  const asc=[...list].sort((a,b)=>a.date.localeCompare(b.date));
+  $('r-days').innerHTML=asc.length?`<thead><tr><th>Date</th><th>Earned</th><th>Km</th><th>Fuel</th><th>PickMe</th><th>Other</th><th>Profit</th></tr></thead><tbody>`+
+    asc.map(e=>{const p=profitOf(e);return `<tr class="click" data-date="${esc(e.date)}"><td>${esc(fmtS(e.date))}</td><td>${nm(n(e.earn))}</td><td>${Math.round(n(e.km))}</td><td>${nm(n(e.fuel))}</td><td>${nm(n(e.pm))}</td><td>${nm(othersTotal(e))}</td><td class="${p<0?'neg':''}">${nm(p)}</td></tr>`}).join('')+
+    `<tr class="tot"><td>Total</td><td>${nm(t.earn)}</td><td>${Math.round(t.km)}</td><td>${nm(t.fuel)}</td><td>${nm(t.pm)}</td><td>${nm(t.oth)}</td><td>${nm(profit)}</td></tr></tbody>`
+    :`<tbody><tr><td style="text-align:center;color:var(--mute);padding:24px">No entries for ${MONTHS[m]} yet.</td></tr></tbody>`;
+  // year
+  const all=closed();
+  const yr=[];for(let i=0;i<12;i++){const k=y+'-'+pad2(i+1);const l=all.filter(e=>e.date.startsWith(k));yr.push({i,...totals(l)})}
+  const yt=totals(all.filter(e=>e.date.startsWith(y+'-')));
+  $('r-year').innerHTML=`<thead><tr><th>Month</th><th>Days</th><th>Km</th><th>Earned</th><th>Costs</th><th>Profit</th></tr></thead><tbody>`+
+    yr.filter(r=>r.days||r.i===m).map(r=>`<tr class="click${r.i===m?' hl':''}" data-month="${r.i}"><td>${MONTHS[r.i].slice(0,3)}</td><td>${r.days}</td><td>${Math.round(r.km)}</td><td>${nm(r.earn)}</td><td>${nm(r.exp)}</td><td class="${r.profit<0?'neg':''}">${nm(r.profit)}</td></tr>`).join('')+
+    `<tr class="tot"><td>${y}</td><td>${yt.days}</td><td>${Math.round(yt.km)}</td><td>${nm(yt.earn)}</td><td>${nm(yt.exp)}</td><td>${nm(yt.profit)}</td></tr></tbody>`;
+}
+function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csv(rows){return rows.map(r=>r.map(csvCell).join(',')).join('\n')}
+function save(name,text,type){
+  const url=URL.createObjectURL(new Blob([text],{type:type||'text/csv'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+$('dl-month').onclick=()=>{
+  const y=view.getFullYear(),m=view.getMonth();
+  const l=monthEntries().sort((a,b)=>a.date.localeCompare(b.date));
+  const rows=[['Date','Meter start','Meter end','Earnings','Km','Hires','Fuel','Fuel litres','PickMe','Others','Others detail','Profit','Split','Expected fuel']];
+  l.forEach(e=>rows.push([e.date,n(e.o1)||'',n(e.o2)||'',n(e.earn),n(e.km),n(e.trips),n(e.fuel),n(e.lit),n(e.pm),othersTotal(e),(e.others||[]).map(o=>(o.note||'Other')+' '+n(o.amt)).join('; '),profitOf(e),splitFor(e).map(s=>s.name+' '+n(s.amt)).join('; '),Math.round(estC(e))]));
+  const t=totals(l);rows.push(['Total','','',t.earn,t.km,t.trips,t.fuel,t.lit,t.pm,t.oth,'',t.profit,'',Math.round(l.reduce((a,e)=>a+estC(e),0))]);
+  save(`auto-ledger-${y}-${pad2(m+1)}.csv`,csv(rows));
+};
+$('dl-year').onclick=()=>{
+  const y=view.getFullYear();const all=closed();
+  const rows=[['Month','Days','Km','Earnings','Fuel','PickMe','Others','Total expenses','Profit']];
+  for(let i=0;i<12;i++){const t=totals(all.filter(e=>e.date.startsWith(y+'-'+pad2(i+1))));if(t.days)rows.push([MONTHS[i],t.days,t.km,t.earn,t.fuel,t.pm,t.oth,t.exp,t.profit])}
+  const t=totals(all.filter(e=>e.date.startsWith(y+'-')));rows.push(['Total',t.days,t.km,t.earn,t.fuel,t.pm,t.oth,t.exp,t.profit]);
+  save(`auto-ledger-${y}.csv`,csv(rows));
+};
+/* ---------- backup & restore ---------- */
+const backupText=()=>JSON.stringify({app:'auto-hire-ledger',version:1,exported:new Date().toISOString(),entries:Object.values(entries),settings:settingsObj()},null,1);
+const backupName=()=>'auto-hire-backup-'+todayStr()+'.json';
+async function markBackup(){meta.lastBackup=Date.now();try{idb&&await kvSet('meta',meta)}catch(e){}renderBackup()}
+function renderBackup(){
+  const cnt=Object.keys(entries).length;
+  const lb=meta.lastBackup?new Date(meta.lastBackup).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'never';
+  $('bk-info').textContent=cnt+' day'+(cnt===1?'':'s')+' saved · last backup: '+lb;
+  const days=meta.lastBackup?(Date.now()-meta.lastBackup)/864e5:Infinity;
+  const need=cnt>=3&&meta.lastChange>meta.lastBackup&&days>=7;
+  $('bk-warn').hidden=!need;
+  if(need)$('bk-wtxt').textContent=meta.lastBackup?'Last backup was '+Math.floor(days)+' days ago.':'You have no backup yet.';
+}
+async function shareBackup(){
+  const file=new File([backupText()],backupName(),{type:'application/json'});
+  try{await navigator.share({files:[file],title:'Auto Hire backup'});markBackup();$('bk-msg').textContent='Backup shared.'}
+  catch(e){if(e&&e.name!=='AbortError'){save(backupName(),backupText(),'application/json');markBackup()}}
+}
+try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.json',{type:'application/json'})]}))$('bk-share').hidden=false}catch(e){}
+$('bk-share').onclick=shareBackup;
+$('bk-dl').onclick=()=>{save(backupName(),backupText(),'application/json');markBackup();$('bk-msg').textContent='Backup file downloaded. Keep it in Google Drive or send it to yourself on WhatsApp.'};
+$('bk-go').onclick=()=>{$('bk-share').hidden?$('bk-dl').click():shareBackup()};
+$('bk-in').onclick=()=>$('bk-file').click();
+$('bk-file').addEventListener('change',async()=>{
+  const f=$('bk-file').files[0];$('bk-file').value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||!Array.isArray(d.entries))throw new Error('bad');
+    const list=d.entries.filter(e=>e&&typeof e.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)).filter(e=>{const c=entries[e.date];return !c||(n(e.updated)>=n(c.updated))});
+    if(d.settings)applySettings(d.settings);
+    await store.putMany(list);
+    $('bk-msg').textContent='Restored '+list.length+' day'+(list.length===1?'':'s')+' from '+f.name+'.';
+  }catch(e){$('bk-msg').textContent='That file is not an Auto Hire backup.'}
+});
+
+function tab(w){
+  $('report').hidden=w!=='rep';$('ledger').hidden=w!=='led';$('hire').hidden=w!=='hire';$('add').hidden=w==='hire';
+  ['led','hire','rep'].forEach(k=>$('tab-'+k).setAttribute('aria-pressed',k===w));
+  if(w==='hire')hcalc();
+}
+$('tab-led').onclick=()=>tab('led');
+$('tab-hire').onclick=()=>tab('hire');
+$('tab-rep').onclick=()=>tab('rep');
+/* hire calculator: price check only, never saved to the ledger */
+const HK=LS+'.hire';
+let pctTyped=false;
+function hsave(){try{localStorage.setItem(HK,JSON.stringify({o1:$('h-o1').value,o2:$('h-o2').value,km:$('h-km').value}))}catch(e){}}
+try{const h=JSON.parse(localStorage.getItem(HK)||'null');if(h){$('h-o1').value=h.o1||'';$('h-o2').value=h.o2||'';$('h-km').value=h.km||''}}catch(e){}
+function hcalc(){
+  if(!pctTyped&&document.activeElement!==$('h-pct'))$('h-pct').value=cfg.markup;
+  const pct=Math.max(parseFloat($('h-pct').value)||0,0);
+  [...$('h-chips').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===pct));
+  $('h-cfg').innerHTML=`Mileage <b>${esc(cfg.kpl)} km/L</b> · Petrol <b>${cfg.price?esc(rs(cfg.price))+'/L':'not set'}</b>`;
+  const a=n($('h-o1').value),b=n($('h-o2').value);
+  const km=n($('h-km').value);
+  const L=km/cfg.kpl,cost=L*cfg.price,extra=cost*pct/100,tot=cost+extra;
+  const r2=v=>'Rs '+v.toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(!km){$('h-total').textContent='Rs 0';$('h-round').textContent=a&&!b?'Started at '+Math.round(a).toLocaleString('en-LK')+' km. Enter the end reading when you finish.':'Enter the meter readings below.';$('h-brk').innerHTML='';return}
+  if(!cfg.price){$('h-total').textContent='Rs –';$('h-round').textContent='Set the petrol price in Fuel settings first.';}
+  else{$('h-total').textContent=rs(Math.ceil(tot));$('h-round').textContent='Rounded up to the next Rs 10: '+rs(Math.ceil(tot/10)*10);}
+  const rows=[['Distance',(+km.toFixed(1))+' km'+(a&&b?' ('+Math.round(a)+' → '+Math.round(b)+')':'')],['Petrol needed at '+cfg.kpl+' km/L',L.toFixed(2)+' L'],['Petrol cost'+(cfg.price?' at '+rs(cfg.price)+'/L':''),cfg.price?r2(cost):'–'],['Extra '+(+pct.toFixed(1))+'% of petrol',cfg.price?r2(extra):'–']];
+  $('h-brk').innerHTML='<tbody>'+rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+`<tr class="tot"><td>Total to charge</td><td>${cfg.price?esc(r2(tot)):'–'}</td></tr></tbody>`;
+}
+['h-o1','h-o2'].forEach(id=>$(id).addEventListener('input',()=>{const a=n($('h-o1').value),b=n($('h-o2').value);$('h-km').value=a&&b&&b>=a?+(b-a).toFixed(1):'';hsave();hcalc()}));
+$('h-km').addEventListener('input',()=>{hsave();hcalc()});
+async function savePct(p){pctTyped=false;if(p===cfg.markup)return;try{await store.saveCfg({...cfg,markup:p})}catch(e){}}
+$('h-pct').addEventListener('input',()=>{pctTyped=true;hcalc()});
+$('h-pct').addEventListener('change',()=>savePct(Math.max(parseFloat($('h-pct').value)||0,0)));
+$('h-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('h-pct').value=b.dataset.p;pctTyped=true;hcalc();savePct(+b.dataset.p)});
+$('h-clear').onclick=()=>{$('h-o1').value=$('h-o2').value=$('h-km').value='';hsave();hcalc();$('h-o1').focus()};
+$('h-editCfg').onclick=()=>$('editCfg').click();
+$('r-days').addEventListener('click',e=>{const r=e.target.closest('tr[data-date]');if(r)open(r.dataset.date)});
+$('r-year').addEventListener('click',e=>{const r=e.target.closest('tr[data-month]');if(r){view=new Date(view.getFullYear(),+r.dataset.month,1);render()}});
+
+/* ---------- form ---------- */
+function otherRow(o={}){
+  const r=document.createElement('div');r.className='orow';
+  r.innerHTML=`<input type="number" inputmode="decimal" min="0" step="any" placeholder="Rs" class="oa"><input type="text" placeholder="What for? (e.g. Repair, Insurance)" class="on" maxlength="60"><button type="button" class="x" aria-label="Remove">×</button>`;
+  r.querySelector('.oa').value=o.amt||'';r.querySelector('.on').value=o.note||'';
+  r.querySelector('.x').onclick=()=>{r.remove();calc()};
+  $('others').appendChild(r);
+}
+function readForm(){
+  return {
+    date:$('f-date').value,o1:n($('f-o1').value),o2:n($('f-o2').value),earn:n($('f-earn').value),km:n($('f-km').value),trips:n($('f-trips').value),
+    fuel:n($('f-fuel').value),lit:n($('f-lit').value),pm:n($('f-pm').value),
+    others:[...$('others').querySelectorAll('.orow')].map(r=>({amt:n(r.querySelector('.oa').value),note:r.querySelector('.on').value.trim()})).filter(o=>o.amt||o.note)
+  };
+}
+function formHeads(){const e=editing&&entries[editing];return e&&Array.isArray(e.split)?e.split.map(s=>s.name):heads}
+function calc(){const fr=readForm();const ed=editing&&entries[editing];
+  const ref={km:fr.km,kpl:ed&&!ed.open?ed.kpl:0,fp:n($('f-fp').value)};
+  $('f-est').innerHTML=fr.km?(fpOf(ref)?`Ran <b>${Math.round(fr.km)} km</b> → needs about <b>${estL(ref).toFixed(1)} L</b> ≈ <b>${esc(rs(estC(ref)))}</b> petrol at ${esc(kplOf(ref))} km/L`+(fr.fuel?` · you paid <b>${esc(rs(fr.fuel))}</b>`:''):`Ran <b>${Math.round(fr.km)} km</b> → needs about <b>${estL(ref).toFixed(1)} L</b>. Enter the petrol price above to see the cost.`):'Enter the meter readings or kilometers to see how much petrol the day needed.';
+  const p=profitOf(fr);$('f-profit').textContent=rs(p);$('f-profit').className=p<0?'neg':'';
+  $('f-split').innerHTML=p>0?splitOf(p,formHeads()).map(s=>`<span>${esc(s.name)} <b>${esc(rs(s.amt))}</b></span>`).join(''):'<span>No profit to split</span>'}
+function fill(date){
+  const e=entries[date]||{};
+  editing=entries[date]?date:null;delArm=false;$('confirm').hidden=true;
+  $('f-date').value=date;
+  [['o1','o1'],['o2','o2'],['earn','earn'],['km','km'],['trips','trips'],['fuel','fuel'],['lit','lit'],['pm','pm']].forEach(([k,f])=>$('f-'+f).value=e[k]||'');
+  $('f-fp').value=(!e.open&&n(e.fp))||cfg.price||'';
+  $('others').innerHTML='';(e.others||[]).forEach(otherRow);
+  $('ftitle').textContent=e.open?'Finish the day':editing?'Edit '+new Date(date+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):(date===todayStr()?"Today's entry":'New entry');
+  $('del').hidden=!editing;calc();
+}
+function open(date){fill(date);$('scrim').hidden=false;setTimeout(()=>$('f-earn').focus(),50)}
+function close(){$('scrim').hidden=true}
+
+$('add').onclick=()=>open(todayStr());
+$('cancel').onclick=close;
+$('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))close()});
+$('addOther').onclick=()=>{otherRow();$('others').lastElementChild.querySelector('.oa').focus()};
+$('form').addEventListener('input',e=>{
+  if(e.target.id==='f-o1'||e.target.id==='f-o2'){const a=n($('f-o1').value),b=n($('f-o2').value);if(a&&b&&b>=a)$('f-km').value=+(b-a).toFixed(1)}
+  if(e.target.id!=='f-date')calc()});
+$('f-date').addEventListener('change',()=>{const d=$('f-date').value;if(d)fill(d)});
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(b)open(b.dataset.date)});
+$('chart').addEventListener('click',e=>{const b=e.target.closest('.col[data-date]');if(b)open(b.dataset.date)});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=readForm();if(!f.date)return;
+  f.updated=Date.now();
+  f.split=splitOf(profitOf(f),editing===f.date?formHeads():heads);
+  const old=editing===f.date&&entries[editing];
+  f.kpl=old&&!old.open&&n(old.kpl)?old.kpl:cfg.kpl;f.fp=n($('f-fp').value)||(old&&!old.open&&n(old.fp)?old.fp:cfg.price);
+  if(n($('f-fp').value)&&n($('f-fp').value)!==cfg.price&&store)store.saveCfg({...cfg,price:n($('f-fp').value)}).catch(()=>{});
+  if(editing&&editing!==f.date&&store)await store.remove(editing).catch(()=>{});
+  close();
+  const dt=new Date(f.date+'T00:00');view=new Date(dt.getFullYear(),dt.getMonth(),1);
+  try{await store.save(f)}catch(err){$('status').textContent='Couldn’t save ('+(err.code||'error')+'). Try again.'}
+});
+$('del').onclick=async()=>{
+  if(!delArm){delArm=true;$('confirm').hidden=false;$('del').textContent='Delete?';return}
+  const d=editing;close();$('del').textContent='Delete';
+  try{await store.remove(d)}catch(err){$('status').textContent='Couldn’t delete. Try again.'}
+};
+let todayKey='';
+function renderToday(){
+  const td=todayStr(),te=entries[td];
+  const op=Object.values(entries).filter(e=>e.open).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const last=closed().filter(e=>n(e.o2)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const key=JSON.stringify([td,te&&te.open,te&&te.o1,te&&profitOf(te),te&&te.km,op&&op.date,op&&op.o1,last&&last.o2]);
+  if(key===todayKey)return;todayKey=key;
+  const el=$('today');
+  if(op){
+    const other=op.date!==td;
+    el.innerHTML=`<h3>${other?'Day started '+esc(fmtD(op.date)):'Day started'}</h3><p>Meter at start: <b>${esc(Math.round(n(op.o1)).toLocaleString('en-LK'))} km</b>. When you finish, enter the meter reading now.</p><div class="trow"><input type="number" inputmode="decimal" id="t-end" placeholder="Meter at end (km)" aria-label="Meter at end"><button class="btn save" id="t-finish">Finish day</button></div><p class="confirm" id="t-err" hidden></p>`;
+    $('t-finish').onclick=()=>{const v=n($('t-end').value);if(v&&v<n(op.o1)){$('t-err').hidden=false;$('t-err').textContent='End reading is lower than the start.';return}
+      open(op.date);if(v){$('f-o2').value=v;$('f-km').value=+(v-n(op.o1)).toFixed(1);calc()}};
+  }else if(te){
+    el.innerHTML=`<h3>Today is saved</h3><p>${n(te.km)?esc(Math.round(n(te.km)))+' km · ':''}Profit <b>${esc(rs(profitOf(te)))}</b></p><div class="trow"><button class="btn cancel" id="t-edit">Edit today</button></div>`;
+    $('t-edit').onclick=()=>open(td);
+  }else{
+    el.innerHTML=`<h3>Start today</h3><p>Before you set off, enter the meter reading.${last?' Last end reading: <b>'+esc(Math.round(n(last.o2)).toLocaleString('en-LK'))+' km</b>.':''}</p><div class="trow"><input type="number" inputmode="decimal" id="t-start" placeholder="Meter now (km)" aria-label="Meter at start"><button class="btn save" id="t-go">Start day</button></div>`;
+    if(last)$('t-start').value=Math.round(n(last.o2));
+    $('t-go').onclick=async()=>{const v=n($('t-start').value);if(!v){$('t-start').focus();return}
+      try{await store.save({date:td,o1:v,open:true,started:Date.now()})}catch(err){$('status').textContent='Couldn’t save. Try again.'}};
+  }
+}
+$('editCfg').onclick=()=>{$('c-kpl').value=cfg.kpl||'';$('c-price').value=cfg.price||'';$('cscrim').hidden=false};
+$('ccancel').onclick=()=>{$('cscrim').hidden=true};
+$('cscrim').addEventListener('click',e=>{if(e.target===$('cscrim'))$('cscrim').hidden=true});
+$('cform').addEventListener('submit',async e=>{e.preventDefault();const k=n($('c-kpl').value),p=n($('c-price').value);if(!k||!p)return;$('cscrim').hidden=true;
+  try{await store.saveCfg({kpl:k,price:p,markup:cfg.markup})}catch(err){$('status').textContent='Couldn’t save settings. Try again.'}});
+function headRow(v){
+  const r=document.createElement('div');r.className='hrow';
+  r.innerHTML='<input type="text" maxlength="30" placeholder="Head name"><button type="button" class="x" aria-label="Remove">×</button>';
+  r.querySelector('input').value=v||'';r.querySelector('.x').onclick=()=>r.remove();$('hlist').appendChild(r);
+}
+$('editHeads').onclick=()=>{$('hlist').innerHTML='';heads.forEach(headRow);$('herr').hidden=true;$('hscrim').hidden=false};
+$('addHead').onclick=()=>{headRow('');$('hlist').lastElementChild.querySelector('input').focus()};
+$('hcancel').onclick=()=>{$('hscrim').hidden=true};
+$('hscrim').addEventListener('click',e=>{if(e.target===$('hscrim'))$('hscrim').hidden=true});
+$('hform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const vals=[...$('hlist').querySelectorAll('input')].map(i=>i.value.trim());
+  if(!vals.length||vals.some(v=>!v)){$('herr').hidden=false;return}
+  const uniq=[...new Set(vals)];
+  $('hscrim').hidden=true;
+  try{await store.saveHeads(uniq)}catch(err){$('status').textContent='Couldn’t save heads. Try again.'}
+});
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+
+/* ---------- install & offline ---------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true};
+window.addEventListener('appinstalled',()=>{$('install').hidden=true});
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+boot();
+}
+</script>
+</body>
+</html>
